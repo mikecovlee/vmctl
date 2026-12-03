@@ -11,11 +11,15 @@ import (
 
 func TestRuntimeEntrypointReapsRelayChildren(t *testing.T) {
 	tools := t.TempDir()
-	cat, err := os.ReadFile("/bin/cat")
+	probe, err := exec.LookPath("grep")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(tools, "qemu-system-x86_64"), cat, 0700); err != nil {
+	binary, err := os.ReadFile(probe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(tools, "qemu-system-x86_64"), binary, 0700); err != nil {
 		t.Fatal(err)
 	}
 	source, err := os.ReadFile(filepath.Join("..", "runtime", "entrypoint.sh"))
@@ -26,7 +30,7 @@ func TestRuntimeEntrypointReapsRelayChildren(t *testing.T) {
 	if err := os.WriteFile(entrypoint, source, 0700); err != nil {
 		t.Fatal(err)
 	}
-	command := exec.Command(entrypoint, "qemu-system-x86_64", "/proc/self/status")
+	command := exec.Command(entrypoint, "qemu-system-x86_64", "SigIgn:", "/proc/self/status")
 	command.Env = append(command.Environ(), "PATH="+tools+":"+os.Getenv("PATH"))
 	output, err := command.CombinedOutput()
 	if err != nil {
