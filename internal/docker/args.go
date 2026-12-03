@@ -18,6 +18,9 @@ func QEMUArgs(s config.Spec, mac string, installing bool) []string {
 	for _, f := range s.Network.Forwards {
 		network += fmt.Sprintf(",hostfwd=tcp:%s:%d-:%d", f.Bind, f.Host, f.Guest)
 	}
+	for _, f := range s.Network.GuestForwards {
+		network += fmt.Sprintf(",guestfwd=tcp:%s:%d-cmd:socat - TCP4:%s:%d", f.Address, f.Port, f.Target, f.TargetPort)
+	}
 	args := []string{"-name", s.Name, "-machine", "q35", "-accel", "kvm", "-cpu", "host",
 		"-m", strconv.Itoa(s.Resources.MemoryMiB), "-smp", strconv.Itoa(s.Resources.CPU),
 		"-drive", "file=/instance/disk.qcow2,format=qcow2,if=" + bus,
