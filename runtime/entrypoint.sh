@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 set -eu
 umask 077
 
@@ -12,4 +12,5 @@ if [ "${VMCTL_TPM:-false}" = true ]; then
         --ctrl type=unixio,path=/instance/tpm/socket --daemon
 fi
 
+trap '' CHLD
 exec "$@"
