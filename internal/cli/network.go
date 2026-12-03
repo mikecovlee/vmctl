@@ -74,6 +74,6 @@ func (o *options) addNetworkCommands(root *cobra.Command) {
 		}
 		forward.AddCommand(command)
 	}
-	network.AddCommand(show, set, forward)
+	network.AddCommand(show, set, forward, o.guestForwardCommand())
 	root.AddCommand(network)
 }
