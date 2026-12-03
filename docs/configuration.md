@@ -17,7 +17,7 @@ ports. `machine` accepts `firmware` (`bios` or `uefi`), `secureBoot`, `tpm`,
 accepted and normalized to `nat` when parsing configuration. Isolated mode uses QEMU SLIRP
 `restrict=on`; explicit TCP `forwards` remain available. Each forward has `host`,
 `guest` and optional `bind` (default `127.0.0.1`). No guest-to-host proxy is
-configured. IPv6 is disabled in both modes. NAT explicitly permits
+configured by default. IPv6 is disabled in both modes. NAT explicitly permits
 SLIRP outbound traffic. A proxy running inside a forwarded service can still
 relay traffic; this is not a hostile-code sandbox.
 
@@ -52,6 +52,42 @@ intended; host and guest firewalls still apply. The guest service must listen.
 
 Forward `bind` and `console.vncBind` accept IPv4 addresses only; IPv6 bindings
 are rejected during configuration parsing.
+
+### Selected guest-to-target access
+
+Use `network.guestForwards` to reach selected TCP services while retaining
+`isolated` mode:
+
+```json
+"network": {
+  "mode": "isolated",
+  "guestForwards": [
+    {"address": "10.0.2.250", "port": 8088, "target": "127.0.0.1", "targetPort": 8080}
+  ]
+}
+```
+
+The guest connects to `10.0.2.250:8088`; QEMU relays that connection through
+`socat` to host `127.0.0.1:8080`. Targets may also be explicit LAN IPv4 addresses.
+This is a fixed TCP relay, not general Internet access or a DNS rule. A target
+that is itself a proxy can relay onward, so choose the destination accordingly.
+Virtual addresses must be unused addresses in `10.0.2.4`–`10.0.2.254`, excluding
+the default guest address `10.0.2.15`. Duplicate virtual address/port pairs,
+hostnames, IPv6 targets and wildcard/multicast/limited-broadcast targets are rejected.
+
+```sh
+vmctl stop demo
+vmctl network guest-forward add demo --address 10.0.2.250 --port 8088 --target 127.0.0.1 --target-port 8080
+vmctl network guest-forward list demo
+vmctl start demo
+# In the guest: curl http://10.0.2.250:8088/
+```
+
+Remove a rule while stopped with
+`vmctl network guest-forward remove demo --address 10.0.2.250 --port 8088`.
+Mode changes retain these rules. Existing configurations remain valid; older CLI
+versions reject the new optional field. Rebuild the runtime image to include
+`socat` before using this feature.
 
 `console.vncBind` and `console.vncPort` control the authenticated VNC listener.
 Use an SSH tunnel for remote access: classic VNC authentication does not encrypt

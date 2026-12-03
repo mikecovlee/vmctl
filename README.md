@@ -74,8 +74,8 @@ provide an offline software-installation hook; see the example for details.
 - State defaults to `$XDG_STATE_HOME/vmctl` or `~/.local/state/vmctl`.
   Override with `--state-dir PATH` on every command.
 - `isolated` uses QEMU user networking with `restrict=on`; IPv6 is disabled.
-  Explicit TCP forwards remain reachable. No host service is exposed to the
-  guest through a built-in `guestfwd` exception.
+  Explicit TCP forwards remain reachable. Optional `guestForwards` expose only
+  selected TCP targets to the guest, without enabling NAT.
 - Management listeners default to localhost. Explicit binds allow LAN access.
 - `start` is idempotent. `stop` requests ACPI shutdown over QMP and waits up to
   60 seconds. Timeout returns an error and leaves the guest running; only
