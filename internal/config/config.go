@@ -45,8 +45,15 @@ type Install struct {
 	InitrdPath string `json:"initrdPath"`
 }
 type Network struct {
-	Mode     string    `json:"mode"`
-	Forwards []Forward `json:"forwards"`
+	Mode          string         `json:"mode"`
+	Forwards      []Forward      `json:"forwards"`
+	GuestForwards []GuestForward `json:"guestForwards,omitempty"`
+}
+type GuestForward struct {
+	Address    string `json:"address"`
+	Port       int    `json:"port"`
+	Target     string `json:"target"`
+	TargetPort int    `json:"targetPort"`
 }
 type Forward struct {
 	Bind  string `json:"bind"`
@@ -147,5 +154,5 @@ func (s Spec) validate() error {
 		}
 		ports[f.Host] = true
 	}
-	return nil
+	return validateGuestForwards(s.Network.GuestForwards)
 }
