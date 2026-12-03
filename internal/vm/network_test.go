@@ -65,4 +65,21 @@ func TestNetworkChangesPreserveIdentityAndRejectInvalidMode(t *testing.T) {
 	if len(n.Forwards) != 0 || n.Mode != "isolated" {
 		t.Fatalf("failed mutation changed configuration: %+v", n)
 	}
+	rule := config.GuestForward{Address: "10.0.2.250", Port: 8088, Target: "127.0.0.1", TargetPort: port}
+	if err := m.ChangeNetwork(context.Background(), "demo", NetworkChange{AddGuest: &rule}); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.ChangeNetwork(context.Background(), "demo", NetworkChange{AddGuest: &rule}); err == nil {
+		t.Fatal("duplicate guest endpoint accepted")
+	}
+	i, err = m.Load("demo")
+	if err != nil || len(i.Spec.Network.GuestForwards) != 1 || i.Spec.Network.Mode != "isolated" || i.Record.MAC != before.MAC {
+		t.Fatalf("guest forwarding lost configuration/identity: %+v %v", i, err)
+	}
+	if err := m.ChangeNetwork(context.Background(), "demo", NetworkChange{RemoveGuest: &rule}); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.ChangeNetwork(context.Background(), "demo", NetworkChange{RemoveGuest: &rule}); err == nil {
+		t.Fatal("missing guest endpoint removal accepted")
+	}
 }

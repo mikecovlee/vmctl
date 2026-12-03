@@ -13,9 +13,11 @@ import (
 )
 
 type NetworkChange struct {
-	Mode   string
-	Add    *config.Forward
-	Remove *config.Forward
+	Mode        string
+	Add         *config.Forward
+	Remove      *config.Forward
+	AddGuest    *config.GuestForward
+	RemoveGuest *config.GuestForward
 }
 
 func (m Manager) Network(ctx context.Context, name string) (config.Network, error) {
@@ -61,6 +63,24 @@ func (m Manager) ChangeNetwork(ctx context.Context, name string, change NetworkC
 	}
 	if change.Mode != "" {
 		i.Spec.Network.Mode = change.Mode
+	}
+	if change.AddGuest != nil {
+		i.Spec.Network.GuestForwards = append(i.Spec.Network.GuestForwards, *change.AddGuest)
+	}
+	if change.RemoveGuest != nil {
+		found := false
+		rules := make([]config.GuestForward, 0, len(i.Spec.Network.GuestForwards))
+		for _, rule := range i.Spec.Network.GuestForwards {
+			if rule.Address == change.RemoveGuest.Address && rule.Port == change.RemoveGuest.Port {
+				found = true
+				continue
+			}
+			rules = append(rules, rule)
+		}
+		if !found {
+			return fmt.Errorf("%w: guest forwarding rule not found", ErrState)
+		}
+		i.Spec.Network.GuestForwards = rules
 	}
 	if change.Add != nil {
 		i.Spec.Network.Forwards = append(i.Spec.Network.Forwards, *change.Add)
